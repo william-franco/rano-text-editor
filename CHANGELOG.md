@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-13
+
+- Commit: Fixed clippy and fmt after dependency update.
+  - Regenerated `Cargo.lock` and migrated cursor positioning to `set_cursor_position` for ratatui 0.30.
+
 ## 2026-10-12
 
 - Commit: Renamed Cargo package to use hyphen convention.
