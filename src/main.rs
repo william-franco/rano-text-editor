@@ -170,7 +170,7 @@ fn prompt_input(
     let mut input = String::new();
     loop {
         term.draw(|f| {
-            let area = centered_rect(60, 20, f.size());
+            let area = centered_rect(60, 20, f.area());
             let block = Block::default()
                 .title(message)
                 .borders(Borders::ALL)
@@ -229,7 +229,7 @@ fn main() -> io::Result<()> {
 
     loop {
         terminal.draw(|f| {
-            let size = f.size();
+            let size = f.area();
             let layout = Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([Constraint::Min(1), Constraint::Length(1)].as_ref())
@@ -276,7 +276,7 @@ fn main() -> io::Result<()> {
             if show_cursor {
                 let x = editor.cursor_x as u16 + 1;
                 let y = (editor.cursor_y - editor.scroll_y) as u16 + 1;
-                f.set_cursor(layout[0].x + x, layout[0].y + y);
+                f.set_cursor_position((layout[0].x + x, layout[0].y + y));
             }
         })?;
 
@@ -285,41 +285,40 @@ fn main() -> io::Result<()> {
             last_blink = Instant::now();
         }
 
-        if event::poll(Duration::from_millis(50))? {
-            if let Event::Key(KeyEvent {
+        if event::poll(Duration::from_millis(50))?
+            && let Event::Key(KeyEvent {
                 code, modifiers, ..
             }) = event::read()?
-            {
-                match (code, modifiers) {
-                    (KeyCode::Char('x'), KeyModifiers::CONTROL) => {
-                        if editor.modified {
-                            let save = prompt_input(
-                                &mut terminal,
-                                "Unsaved changes. Save before exit? (y/n)",
-                            )?;
-                            if save.trim().eq_ignore_ascii_case("y") {
-                                editor.save(None)?;
-                            }
-                        }
-                        break;
-                    }
-                    (KeyCode::Char('o'), KeyModifiers::CONTROL) => {
-                        let new_name = prompt_input(&mut terminal, "Save as:")?;
-                        if !new_name.is_empty() {
-                            editor.save(Some(new_name))?;
+        {
+            match (code, modifiers) {
+                (KeyCode::Char('x'), KeyModifiers::CONTROL) => {
+                    if editor.modified {
+                        let save = prompt_input(
+                            &mut terminal,
+                            "Unsaved changes. Save before exit? (y/n)",
+                        )?;
+                        if save.trim().eq_ignore_ascii_case("y") {
+                            editor.save(None)?;
                         }
                     }
-                    (KeyCode::Char('w'), KeyModifiers::CONTROL) => {
-                        let query = prompt_input(&mut terminal, "Search for:")?;
-                        if !query.is_empty() {
-                            editor.search(query);
-                        }
-                    }
-                    (KeyCode::Enter, _) => editor.insert_newline(),
-                    (KeyCode::Backspace, _) => editor.delete_char(),
-                    (KeyCode::Char(c), _) => editor.insert_char(c),
-                    (kc, _) => editor.move_cursor(kc, (terminal.size()?.height - 2) as usize),
+                    break;
                 }
+                (KeyCode::Char('o'), KeyModifiers::CONTROL) => {
+                    let new_name = prompt_input(&mut terminal, "Save as:")?;
+                    if !new_name.is_empty() {
+                        editor.save(Some(new_name))?;
+                    }
+                }
+                (KeyCode::Char('w'), KeyModifiers::CONTROL) => {
+                    let query = prompt_input(&mut terminal, "Search for:")?;
+                    if !query.is_empty() {
+                        editor.search(query);
+                    }
+                }
+                (KeyCode::Enter, _) => editor.insert_newline(),
+                (KeyCode::Backspace, _) => editor.delete_char(),
+                (KeyCode::Char(c), _) => editor.insert_char(c),
+                (kc, _) => editor.move_cursor(kc, (terminal.size()?.height - 2) as usize),
             }
         }
     }
